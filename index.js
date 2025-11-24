@@ -2,6 +2,15 @@ const { ProxyServerSystem } = require('./server');
 
 let proxyServer = null;
 
+// Build config from environment variables for Docker/cloud compatibility
+function buildConfig() {
+    return {
+        host: process.env.AISTUDIO_PROXY_HOST || '0.0.0.0',
+        httpPort: parseInt(process.env.AISTUDIO_PROXY_HTTP_PORT || '8889', 10),
+        wsPort: parseInt(process.env.AISTUDIO_PROXY_WS_PORT || '9998', 10),
+    };
+}
+
 /**
  * Restart the proxy server.
  */
@@ -18,7 +27,7 @@ async function restartProxy() {
 
     setTimeout(async () => {
         console.log('AIStudioBuildProxy: Attempting to restart...');
-        proxyServer = new ProxyServerSystem();
+        proxyServer = new ProxyServerSystem(buildConfig());
 
         proxyServer.on('error', (err) => {
             console.error('AIStudioBuildProxy: Proxy server error:', err.message);
@@ -44,7 +53,7 @@ async function init(router) {
     console.log('AIStudioBuildProxy plugin initializing...');
 
     // Initialize and start the proxy server
-    proxyServer = new ProxyServerSystem();
+    proxyServer = new ProxyServerSystem(buildConfig());
 
     // Handle server errors to prevent crashes and auto-restart
     proxyServer.on('error', (err) => {
@@ -63,7 +72,7 @@ async function init(router) {
 
     // Example route: /api/plugins/ai-studio-build-proxy/test
     router.get('/test', (req, res) => {
-        res.send('Hello from AIStudioBuildProxy! Proxy server should be running on ports 8889/9998.');
+        res.send(`Hello from AIStudioBuildProxy! Proxy server should be running on http://${proxyServer.config.host}:${proxyServer.config.httpPort} and ws://${proxyServer.config.host}:${proxyServer.config.wsPort}.`);
     });
 
     return Promise.resolve();

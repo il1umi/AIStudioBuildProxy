@@ -315,9 +315,9 @@ class ProxyServerSystem extends EventEmitter {
     constructor(config = {}) {
         super();
         this.config = {
-            httpPort: 8889,
-            wsPort: 9998,
-            host: '127.0.0.1',
+            httpPort: parseInt(process.env.AISTUDIO_PROXY_HTTP_PORT || '8889', 10),
+            wsPort: parseInt(process.env.AISTUDIO_PROXY_WS_PORT || '9998', 10),
+            host: process.env.AISTUDIO_PROXY_HOST || '0.0.0.0',
             ...config
         };
 
@@ -436,9 +436,18 @@ class ProxyServerSystem extends EventEmitter {
     }
 }
 
+// 环境变量配置读取
+function envConfig() {
+    return {
+        host: process.env.AISTUDIO_PROXY_HOST || '0.0.0.0',
+        httpPort: parseInt(process.env.AISTUDIO_PROXY_HTTP_PORT || '8889', 10),
+        wsPort: parseInt(process.env.AISTUDIO_PROXY_WS_PORT || '9998', 10),
+    };
+}
+
 // 启动函数
 async function initializeServer() {
-    const serverSystem = new ProxyServerSystem();
+    const serverSystem = new ProxyServerSystem(envConfig());
 
     try {
         await serverSystem.start();
